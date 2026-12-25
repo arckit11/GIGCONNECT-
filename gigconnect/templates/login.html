@@ -1,0 +1,19 @@
+{% extends "_auth_layout.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Sign in{% endblock %}
+{% block form %}
+<h1>Sign in to GigConnect</h1>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ next or '' }}">
+  <label>Username or email<input name="identifier" value="{{ identifier }}" autocomplete="username" required autofocus></label>
+  <label>Password<span class="password-field"><input type="password" name="password" autocomplete="current-password" required><button type="button" data-reveal-password>Show</button></span></label>
+  <div class="row between">
+    <label class="check"><input type="checkbox" name="remember"> Remember me</label>
+    <a href="{{ url_for('auth.forgot') }}">Forgot password?</a>
+  </div>
+  <button class="btn btn-primary block">Sign in</button>
+</form>
+<p class="center">Don't have an account? <a href="{{ url_for('auth.register') }}">Sign up</a></p>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "_auth_layout.html" %}
+{% from "_macros.html" import csrf, error %}
+{% block title %}Create account{% endblock %}
+{% block form %}
+<h1>Create account</h1>
+{% if errors.form %}<p class="alert" role="alert">{{ errors.form }}</p>{% endif %}
+<form method="post" class="stack">
+  {{ csrf() }}
+  <fieldset class="role-picker">
+    <legend>I want to</legend>
+    <label><input type="radio" name="role" value="client" {{ "checked" if form.role == "client" }}><span><strong>Hire</strong>Post projects</span></label>
+    <label><input type="radio" name="role" value="freelancer" {{ "checked" if form.role == "freelancer" }}><span><strong>Work</strong>Freelance</span></label>
+  </fieldset>
+  <label>Name<input name="name" value="{{ form.name }}" autocomplete="name" maxlength="80" required></label>{{ error(errors, "name") }}
+  <label>Email<input type="email" name="email" value="{{ form.email }}" autocomplete="email" required></label>{{ error(errors, "email") }}
+  <label>Username<input name="username" value="{{ form.username }}" autocomplete="username" pattern="[A-Za-z0-9_]{3,30}" title="3–30 letters, numbers or underscores" maxlength="30" required data-username></label>
+  <p class="hint" data-username-hint aria-live="polite"></p>{{ error(errors, "username") }}
+  <label>Password<span class="password-field"><input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="128" required data-strength><button type="button" data-reveal-password>Show</button></span></label>
+  <meter class="strength" min="0" max="4" low="2" high="3" optimum="4" value="0" aria-label="Password strength"></meter>{{ error(errors, "password") }}
+  <button class="btn btn-primary block">Sign up</button>
+</form>
+<p class="center">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+{% endblock %}

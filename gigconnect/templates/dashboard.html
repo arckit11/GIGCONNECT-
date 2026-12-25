@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, status_badge, project_card, freelancer_card %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <header class="page-head row between">
+    <div><h1>Hello, {{ current_user.name }}</h1><p class="muted">Here's what's happening.</p></div>
+    <a class="btn btn-primary" href="{{ url_for('projects.browse') if current_user.is_freelancer else url_for('projects.new') }}">{{ "Find projects" if current_user.is_freelancer else "Post a project" }}</a>
+  </header>
+
+  <div class="grid four">
+    {% for label, value in stats %}<div class="card stat"><p class="muted">{{ label }}</p><p class="big">{{ value }}</p></div>{% endfor %}
+  </div>
+
+  {% if completeness < 100 %}
+  <section class="card">
+    <div class="row between"><h2>Your profile is {{ completeness }}% complete</h2><a class="btn btn-outline sm" href="{{ url_for('people.edit_profile') }}">Finish profile</a></div>
+    <progress max="100" value="{{ completeness }}">{{ completeness }}%</progress>
+    <p class="muted">Missing: {{ missing|join(", ") }}</p>
+  </section>
+  {% endif %}
+
+  {% if current_user.is_freelancer %}
+    <section class="card">
+      <h2>Active and past jobs</h2>
+      {% for job in jobs %}
+        <article class="list-item row between"><div><h3><a href="{{ url_for('projects.detail', project_id=job.id) }}">{{ job.title }}</a></h3><p class="muted">{{ job.client.name }} · {{ job.budget|money }}</p></div>{{ status_badge(job.status) }}</article>
+      {% else %}<p class="muted">No jobs yet. Send a few proposals to get started.</p>{% endfor %}
+    </section>
+    <section class="card">
+      <h2>Your proposals</h2>
+      {% for p in proposals %}
+        <article class="list-item row between">
+          <div><h3>{% if p.project.status == "open" or p.status != "withdrawn" %}<a href="{{ url_for('projects.detail', project_id=p.project.id) }}">{{ p.project.title }}</a>{% else %}{{ p.project.title }}{% endif %}</h3><p class="muted">Bid {{ p.bid|money }} · {{ p.created_at|timeago }}</p></div>
+          <span class="badge status-{{ p.status }}">{{ p.status|capitalize }}</span>
+        </article>
+      {% else %}<p class="muted">You haven't sent any proposals.</p>{% endfor %}
+    </section>
+    {% if matching %}<h2>Projects matching your categories</h2><div class="grid two">{% for project in matching %}{{ project_card(project) }}{% endfor %}</div>{% endif %}
+  {% else %}
+    <section class="card">
+      <h2>Your projects</h2>
+      {% for project in projects %}
+        <article class="list-item row between">
+          <div><h3><a href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></h3>
+            <p class="muted">{{ project.budget|money }} · {{ project.proposals|length }} proposal{{ '' if project.proposals|length == 1 else 's' }}{% if project.freelancer %} · {{ project.freelancer.name }}{% endif %}</p></div>
+          {{ status_badge(project.status) }}
+        </article>
+      {% else %}<p class="muted">No projects yet. <a href="{{ url_for('projects.new') }}">Post your first one.</a></p>{% endfor %}
+    </section>
+    <h2>Saved freelancers</h2>
+    {% if saved %}<div class="grid three">{% for person in saved %}{{ freelancer_card(person) }}{% endfor %}</div>
+    {% else %}<p class="muted">Tap the heart on a freelancer to keep them here.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

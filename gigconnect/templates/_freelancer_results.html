@@ -1,0 +1,8 @@
+{% from "_macros.html" import freelancer_card, pager %}
+<p class="muted result-count">{{ page.total }} freelancer{{ "" if page.total == 1 else "s" }} found</p>
+{% if page.items %}
+  <div class="grid three">{% for person in page.items %}{{ freelancer_card(person) }}{% endfor %}</div>
+  {{ pager(page) }}
+{% else %}
+  <div class="empty"><h3>No matches</h3><p class="muted">Try a broader search or clear some filters.</p><a class="btn btn-outline" href="{{ url_for('people.directory') }}">Clear filters</a></div>
+{% endif %}

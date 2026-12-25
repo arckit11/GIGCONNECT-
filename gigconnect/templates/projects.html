@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Find projects{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <header class="page-head row between">
+    <div><h1>Open projects</h1><p class="muted">Find work that matches your skills.</p></div>
+    {% if not current_user or not current_user.is_freelancer %}<a class="btn btn-primary" href="{{ url_for('projects.new') }}">Post a project</a>{% endif %}
+  </header>
+  <form class="filters card" action="{{ url_for('projects.browse') }}" data-live="#results" role="search">
+    <label class="grow">Search<input type="search" name="q" value="{{ filters.q }}" placeholder="Website, logo, app…"></label>
+    <label>Category<select name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.id }}" {{ "selected" if filters.category == c.id }}>{{ c.category_name }}</option>{% endfor %}</select></label>
+    <label>Min budget ($)<input type="number" name="min_budget" min="0" value="{{ filters.min_budget or '' }}" placeholder="Any"></label>
+    <label>Sort<select name="sort">{% for key, label in sorts.items() %}<option value="{{ key }}" {{ "selected" if filters.sort == key }}>{{ label }}</option>{% endfor %}</select></label>
+    <noscript><button class="btn btn-primary">Apply</button></noscript>
+  </form>
+  <div id="results" aria-live="polite">{% include "_project_results.html" %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}Find freelancers{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <header class="page-head"><h1>Find freelancers</h1><p class="muted">Search by skill, name or location. Results update as you type.</p></header>
+  <form class="filters card" action="{{ url_for('people.directory') }}" data-live="#results" role="search">
+    <label class="grow">Search<input type="search" name="q" value="{{ filters.q }}" placeholder="Python, branding, Pune…"></label>
+    <label>Category<select name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c.id }}" {{ "selected" if filters.category == c.id }}>{{ c.category_name }}</option>{% endfor %}</select></label>
+    <label>Max rate ($/hr)<input type="number" name="max_rate" min="1" value="{{ filters.max_rate or '' }}" placeholder="Any"></label>
+    <label>Sort<select name="sort">{% for key, label in sorts.items() %}<option value="{{ key }}" {{ "selected" if filters.sort == key }}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="check"><input type="checkbox" name="available" value="1" {{ "checked" if filters.available }}> Available now</label>
+    <noscript><button class="btn btn-primary">Apply</button></noscript>
+  </form>
+  <div id="results" aria-live="polite">{% include "_freelancer_results.html" %}</div>
+</div>
+{% endblock %}

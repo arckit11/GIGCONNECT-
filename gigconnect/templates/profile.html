@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, stars, rating_line, save_button, category_icon %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block content %}
+<div class="wrap page layout">
+  <div>
+    <section class="card profile-head">
+      {{ avatar(person, "lg") }}
+      <div class="grow">
+        <h1>{{ person.name }}</h1>
+        <p>{{ person.headline or "Freelancer" }}</p>
+        <p>{{ rating_line(person) }}</p>
+        <p class="muted">{% if person.location %}{{ icon("pin") }} {{ person.location }} · {% endif %}Joined {{ person.created_at.strftime("%b %Y") }}</p>
+      </div>
+      {{ save_button(person) }}
+    </section>
+    <section class="card"><h2>About</h2><p class="prewrap">{{ person.bio or "No bio yet." }}</p></section>
+    <section class="card">
+      <h2>Portfolio</h2>
+      {% for item in person.portfolio %}
+        <article class="list-item"><h3>{{ item.title }}</h3><p>{{ item.description }}</p>
+          {% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer nofollow">View work ↗</a>{% endif %}</article>
+      {% else %}<p class="muted">No portfolio items yet.</p>{% endfor %}
+    </section>
+    <section class="card">
+      <h2>Reviews</h2>
+      {% for review in person.reviews %}
+        <article class="list-item">{{ stars(review.rating) }}<p>{{ review.comment }}</p><p class="muted">{{ review.reviewer.name }} · {{ review.created_at|timeago }}</p></article>
+      {% else %}<p class="muted">No reviews yet.</p>{% endfor %}
+    </section>
+  </div>
+  <aside class="card side">
+    <p class="big">{{ person.hourly_rate|money if person.hourly_rate else "—" }}<span class="muted"> /hr</span></p>
+    <p><span class="badge {{ 'ok' if person.available else '' }}">{{ "Available for work" if person.available else "Currently busy" }}</span></p>
+    {% if current_user and current_user.id == person.id %}
+      <a class="btn btn-primary block" href="{{ url_for('people.edit_profile') }}">Edit profile</a>
+    {% else %}
+      <a class="btn btn-primary block" href="{{ url_for('messages.thread', username=person.username) }}">{{ icon("chat") }} Contact {{ person.name.split()[0] }}</a>
+    {% endif %}
+    {% if person.home %}<a class="btn btn-outline block" href="{{ person.home }}" target="_blank" rel="noopener noreferrer nofollow">Website ↗</a>{% endif %}
+    {% if person.categories %}<h3>Categories</h3><ul class="chips">{% for c in person.categories %}<li>{{ category_icon(c.category_name) }} {{ c.category_name }}</li>{% endfor %}</ul>{% endif %}
+    {% if person.skill_list %}<h3>Skills</h3><ul class="chips">{% for s in person.skill_list %}<li><a href="{{ url_for('people.directory', q=s) }}">{{ s }}</a></li>{% endfor %}</ul>{% endif %}
+  </aside>
+</div>
+{% endblock %}

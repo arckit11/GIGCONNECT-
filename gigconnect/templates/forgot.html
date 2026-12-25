@@ -1,0 +1,17 @@
+{% extends "_auth_layout.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Reset password{% endblock %}
+{% block form %}
+<h1>Reset password</h1>
+{% if sent %}
+  <p>If an account uses that email, a reset link has been created. It expires in one hour.</p>
+  <p class="muted">This installation has no mail server, so the site administrator can find the link in the server log.</p>
+{% else %}
+  <form method="post" class="stack">
+    {{ csrf() }}
+    <label>Email<input type="email" name="email" required autofocus></label>
+    <button class="btn btn-primary block">Create reset link</button>
+  </form>
+{% endif %}
+<p class="center"><a href="{{ url_for('auth.login') }}">Back to sign in</a></p>
+{% endblock %}

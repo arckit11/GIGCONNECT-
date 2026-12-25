@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, error %}
+{% block title %}Profile and settings{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<div class="wrap page narrow">
+  <header class="page-head row between">
+    <div><h1>Profile and settings</h1><p class="muted">Signed in as @{{ u.username }} · {{ u.user_type }}</p></div>
+    {% if u.is_freelancer %}<a class="btn btn-outline" href="{{ url_for('people.profile', username=u.username) }}">View public profile</a>{% endif %}
+  </header>
+
+  <form method="post" class="card stack" data-dirty-check>
+    {{ csrf() }}
+    <h2>Profile</h2>
+    <label>Name<input name="name" value="{{ u.name }}" maxlength="80" required></label>{{ error(errors, "name") }}
+    <label>Headline<input name="headline" value="{{ u.headline }}" maxlength="120" placeholder="{{ 'Full-stack developer' if u.is_freelancer else 'What your business does' }}"></label>
+    <label>Location<input name="location" value="{{ u.location }}" maxlength="80"></label>
+    <label>Website<input name="home" value="{{ u.home or '' }}" maxlength="255" placeholder="example.com"></label>{{ error(errors, "home") }}
+    <label>About<textarea name="bio" rows="5" maxlength="2000">{{ u.bio }}</textarea></label>
+    {% if u.is_freelancer %}
+      <label>Skills <span class="muted">(press Enter or comma to add, up to 12)</span><input name="skills" value="{{ u.skill_list|join(', ') }}" data-tags></label>
+      <label>Hourly rate (USD)<input type="number" name="hourly_rate" min="1" max="10000" value="{{ u.hourly_rate or '' }}"></label>{{ error(errors, "hourly_rate") }}
+      <fieldset><legend>Categories</legend><div class="pick-grid">
+        {% for c in categories %}<label class="pill"><input type="checkbox" name="categories" value="{{ c.id }}" {{ "checked" if c in u.categories }}><span>{{ c.category_name }}</span></label>{% endfor %}
+      </div></fieldset>
+      <label class="switch"><input type="checkbox" name="available" value="1" {{ "checked" if u.available }}><span></span>Available for new work</label>
+    {% endif %}
+    <button class="btn btn-primary">Save profile</button>
+  </form>
+
+  {% if u.is_freelancer %}
+  <section class="card" id="portfolio">
+    <h2>Portfolio</h2>
+    {% for item in u.portfolio %}
+      <article class="list-item row between">
+        <div><h3>{{ item.title }}</h3><p>{{ item.description }}</p>{% if item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ item.url }}</a>{% endif %}</div>
+        <form method="post" action="{{ url_for('people.delete_portfolio', item_id=item.id) }}" data-confirm="Remove this portfolio item?">{{ csrf() }}<button class="btn btn-outline sm">Remove</button></form>
+      </article>
+    {% else %}<p class="muted">Show clients what you've made.</p>{% endfor %}
+    <details>
+      <summary class="btn btn-outline">Add an item</summary>
+      <form method="post" action="{{ url_for('people.add_portfolio') }}" class="stack">
+        {{ csrf() }}
+        <label>Title<input name="title" maxlength="100" required></label>
+        <label>Description<textarea name="description" rows="3" maxlength="500"></textarea></label>
+        <label>Link<input name="url" maxlength="255" placeholder="example.com/work"></label>
+        <button class="btn btn-primary">Add to portfolio</button>
+      </form>
+    </details>
+  </section>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('people.change_password') }}" class="card stack" id="security">
+    {{ csrf() }}
+    <h2>Change password</h2>
+    <label>Current password<input type="password" name="current_password" autocomplete="current-password" required></label>
+    <label>New password<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+    <button class="btn btn-outline">Update password</button>
+  </form>
+</div>
+{% endblock %}

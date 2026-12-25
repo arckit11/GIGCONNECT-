@@ -1,0 +1,112 @@
+{% set ICONS = {
+  "arrow": '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  "bolt": '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/>',
+  "shield": '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  "leads": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  "analytics": '<path d="M4 19V5M4 19h16M8 16v-4M13 16V8M18 16v-7"/>',
+  "workflow": '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M6 9v3a3 3 0 0 0 3 3h3"/>',
+  "users": '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.1.8 3.5 2.8 3.5 5.4"/>',
+  "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  "plus": '<path d="M12 5v14M5 12h14"/>',
+  "star": '<path d="m12 3 2.7 5.6 6.1.8-4.500 4.300 1.100 6.100-5.400-2.900-5.400 2.900 1.100-6.100L3.200 9.4l6.100-.8z"/>',
+  "chat": '<path d="M4 5h16v11H9l-5 4z"/>',
+  "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  "heart": '<path d="M12 20s-8-4.800-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6.200-8 11-8 11z"/>',
+  "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/>',
+  "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  "pin": '<path d="M12 21s7-5.700 7-11.500A7 7 0 0 0 5 9.500C5 15.300 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+  "web": '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
+  "app": '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
+  "game": '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.500 12.500h3M16 12h.010M18 14h.010"/>',
+  "design": '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 2-2s-1-2 0-3 7 1 7-4c0-5-4-9-9-9z"/><path d="M7.500 11h.010M11 7.500h.010M15.500 8h.010"/>',
+  "pen": '<path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/>',
+  "layout": '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
+  "send": '<path d="M21 3 3 10.500l7 3.500 3.500 7zM10 14l11-11"/>',
+} %}
+
+{% macro icon(name) -%}
+<svg class="icon{{ ' icon-arrow' if name == 'arrow' else '' }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{{ ICONS[name]|safe }}</svg>
+{%- endmacro %}
+
+{% macro category_icon(name) -%}
+{{ icon({"Web Development": "web", "App Development": "app", "Game Development": "game",
+         "Graphic Design": "design", "Content Writing": "pen", "UI/UX Design": "layout"}.get(name, "globe")) }}
+{%- endmacro %}
+
+{% macro avatar(user, size="") -%}
+<span class="avatar av-{{ user.id % 6 }} {{ size }}" aria-hidden="true">{% for part in user.name.split()[:2] %}{{ part[0]|upper }}{% endfor %}</span>
+{%- endmacro %}
+
+{% macro stars(value) -%}
+<span class="stars" role="img" aria-label="{{ value }} out of 5 stars">{% for n in range(1, 6) %}<span class="{{ 'on' if n <= value|round else '' }}" aria-hidden="true">★</span>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro rating_line(user) -%}
+{% if user.rating %}{{ stars(user.rating) }} <strong>{{ user.rating }}</strong> <span class="muted">({{ user.reviews|length }})</span>{% else %}<span class="muted">No reviews yet</span>{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro error(errors, key) -%}
+{% if errors.get(key) %}<p class="field-error" id="{{ key }}-error">{{ errors[key] }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro save_button(person) -%}
+{% if g.user and not g.user.is_freelancer %}
+<form method="post" action="{{ url_for('people.toggle_save', user_id=person.id) }}" data-save>
+  {{ csrf() }}
+  {% set saved = person in g.user.saved %}
+  <button class="save-btn" aria-pressed="{{ 'true' if saved else 'false' }}" aria-label="Save {{ person.name }}" title="Save">{{ icon("heart") }}</button>
+</form>
+{% endif %}
+{%- endmacro %}
+
+{% macro freelancer_card(person) -%}
+<article class="card person-card" data-reveal>
+  <div class="card-head">
+    {{ avatar(person) }}
+    <div class="grow">
+      <h3><a class="stretched" href="{{ url_for('people.profile', username=person.username) }}">{{ person.name }}</a></h3>
+      <p class="muted clamp-1">{{ person.headline or "Freelancer" }}</p>
+    </div>
+    {{ save_button(person) }}
+  </div>
+  <p>{{ rating_line(person) }}</p>
+  <p class="clamp-2">{{ person.bio }}</p>
+  <ul class="chips">{% for skill in person.skill_list[:4] %}<li>{{ skill }}</li>{% endfor %}</ul>
+  <div class="card-foot">
+    <span><strong>{{ person.hourly_rate|money if person.hourly_rate else "Rate on request" }}</strong>{% if person.hourly_rate %}<span class="muted">/hr</span>{% endif %}</span>
+    <span class="badge {{ 'ok' if person.available else '' }}">{{ "Available" if person.available else "Busy" }}</span>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+<span class="badge status-{{ status }}">{{ status.replace("_", " ")|capitalize }}</span>
+{%- endmacro %}
+
+{% macro project_card(project) -%}
+<article class="card project-card" data-reveal>
+  <div class="card-top">
+    <span class="badge">{{ category_icon(project.category.category_name) }} {{ project.category.category_name }}</span>
+    <strong class="price">{{ project.budget|money }}</strong>
+  </div>
+  <h3><a class="stretched" href="{{ url_for('projects.detail', project_id=project.id) }}">{{ project.title }}</a></h3>
+  <p class="clamp-2">{{ project.description }}</p>
+  <div class="card-foot muted">
+    <span>{{ project.client.name }} · {{ project.created_at|timeago }}</span>
+    <span>{{ project.proposals|length }} proposal{{ "" if project.proposals|length == 1 else "s" }}</span>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro pager(page) -%}
+{% if page.pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+  {% set args = request.args.to_dict() %}
+  {% if page.has_prev %}{% set _ = args.update(page=page.prev_num) %}<a class="btn btn-outline" href="{{ url_for(request.endpoint, **args) }}">← Previous</a>{% endif %}
+  <span class="muted">Page {{ page.page }} of {{ page.pages }}</span>
+  {% if page.has_next %}{% set _ = args.update(page=page.next_num) %}<a class="btn btn-outline" href="{{ url_for(request.endpoint, **args) }}">Next →</a>{% endif %}
+</nav>
+{% endif %}
+{%- endmacro %}

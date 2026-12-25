@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, csrf, icon %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <h1 class="sr-only">Messages</h1>
+  <div class="chat card {{ 'has-partner' if partner }}">
+    <nav class="threads" aria-label="Conversations">
+      <h2>Messages</h2>
+      {% for t in threads %}
+        <a href="{{ url_for('messages.thread', username=t.user.username) }}" {% if partner and partner.id == t.user.id %}aria-current="page"{% endif %}>
+          {{ avatar(t.user, "sm") }}
+          <span class="grow"><strong>{{ t.user.name }}</strong><span class="muted clamp-1">{{ t.last.body if t.last else "New conversation" }}</span></span>
+          {% if t.unread %}<span class="count">{{ t.unread }}</span>{% endif %}
+        </a>
+      {% else %}<p class="muted pad">No conversations yet. Contact a freelancer from their profile.</p>{% endfor %}
+    </nav>
+    {% if partner %}
+    <section class="thread" aria-label="Conversation with {{ partner.name }}">
+      <header><a class="back" href="{{ url_for('messages.inbox') }}" aria-label="All conversations">←</a>{{ avatar(partner, "sm") }}
+        {% if partner.is_freelancer %}<a href="{{ url_for('people.profile', username=partner.username) }}"><strong>{{ partner.name }}</strong></a>{% else %}<strong>{{ partner.name }}</strong>{% endif %}</header>
+      <ol class="bubbles" data-chat="{{ url_for('messages.api_thread', username=partner.username) }}" data-last="{{ history[-1].id if history else 0 }}" aria-live="polite">
+        {% for m in history %}
+          <li class="{{ 'mine' if m.sender_id == current_user.id else 'theirs' }}" data-id="{{ m.id }}"><p>{{ m.body }}</p><time datetime="{{ m.created_at.isoformat() }}Z">{{ m.created_at.strftime("%d %b %H:%M") }} UTC</time></li>
+        {% else %}<li class="placeholder muted">Say hello to {{ partner.name }}.</li>{% endfor %}
+      </ol>
+      <form class="composer" method="post" action="{{ url_for('messages.send_form', username=partner.username) }}">
+        {{ csrf() }}
+        <label class="sr-only" for="body">Message</label>
+        <textarea id="body" name="body" rows="1" maxlength="2000" placeholder="Write a message… (Enter to send)" required></textarea>
+        <button class="btn btn-primary" aria-label="Send">{{ icon("send") }}</button>
+      </form>
+    </section>
+    {% else %}
+    <section class="thread empty"><p class="muted">Select a conversation.</p></section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap auth">
+  <div class="auth-art"><img src="{{ static_url('img/auth.svg') }}" alt=""></div>
+  <div class="card auth-card">{% block form %}{% endblock %}</div>
+</div>
+{% endblock %}

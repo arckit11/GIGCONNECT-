@@ -1,40 +1,81 @@
-# GIGCONNECT-
-GigConnect
+# GigConnect
 
-Welcome to GigConnect, a web application designed to connect freelancers with potential clients. This README will guide you through the setup process and provide an overview of the project structure and functionalities.
+A web application that connects freelancers with clients, built with Flask,
+SQLAlchemy and plain HTML, CSS and JavaScript (no build step).
 
-Table of Contents
-Introduction
-Features
-Setup
-Usage
-Contributing
-License
-Introduction
-GigConnect is a login page and website frontend interface developed using HTML, CSS, and JavaScript. It aims to facilitate freelancers in showcasing their skills and connecting with clients seeking their services.
+## Features
 
-Features
-User Authentication: Users can create accounts and log in securely.
-Profile Creation: Freelancers can create profiles highlighting their skills, experience, and portfolio.
-Client Dashboard: Clients can browse through freelancer profiles and contact them for potential projects.
-To set up GigConnect locally, follow these steps:
+- **Accounts:** client or freelancer sign-up, sign-in, password change and reset.
+- **Profiles:** headline, skills, categories, hourly rate, availability and portfolio.
+- **Directories:** live search and filtering of freelancers and open projects.
+- **Projects:** post, apply, accept or decline, complete, cancel.
+- **Messaging:** direct chat with unread counts.
+- **Reviews:** only the client of a completed project can review the freelancer.
+- **Interface:** a dark, glass-style design with a scroll-driven WebGL Earth on the
+  landing page. Responsive, and respects reduced-motion settings.
 
-Clone the repository to your local machine:
-git clone https://github.com/your-username/GigConnect.git
-Navigate to the project directory:
-cd GigConnect
-Open the index.html file in your preferred web browser to view the login page.
-Usage
-Once set up, you can use GigConnect for the following purposes:
+## Run it
 
-User Registration/Login: Create a new account or log in with existing credentials.
-Profile Creation: Complete your freelancer profile with relevant information.
-Browsing Profiles: Browse through the available freelancer profiles to find suitable candidates for your projects.
-Contacting Freelancers: Contact freelancers directly through the platform to discuss project details and requirements.
-Contributing
-Contributions are welcome! If you have any suggestions, improvements, or feature requests, feel free to open an issue or submit a pull request.
+Requires Python 3.10 or newer.
 
-License
-This project is licensed under the MIT License.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+flask --app app seed               # optional demo data, empty database only
+python app.py                      # http://127.0.0.1:5000
+```
 
-Thank you for choosing GigConnect! If you have any questions or need further assistance, don't hesitate to reach out. Happy freelancing!
+After seeding, sign in as `nova` (client) or `asha` (freelancer) with the password
+`demo12345`. These accounts are for local development only.
+
+## Configuration
+
+| Variable        | Default                          | Purpose                                  |
+| --------------- | -------------------------------- | ---------------------------------------- |
+| `SECRET_KEY`    | generated into `instance/`       | Signs sessions and reset links           |
+| `DATABASE_URL`  | SQLite at `instance/gigconnect.db` | For MySQL: `mysql+pymysql://user:pass@host/db` |
+| `COOKIE_SECURE` | off                              | Set to `1` when served over HTTPS        |
+| `PORT`          | `5000`                           | Port for `python app.py`                 |
+| `FLASK_DEBUG`   | off                              | Set to `1` for local debugging only      |
+
+For MySQL, also install the driver: `pip install "PyMySQL[rsa]"`. Tables are created
+on start-up; [database/GCdata.sql](database/GCdata.sql) holds the same schema.
+Start-up does not alter existing tables, so a database made from an older version
+of that file has to be recreated.
+
+## Test
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Set `TEST_DATABASE_URL` to run the tests against MySQL. **The tests wipe every table
+in that database.**
+
+## Layout
+
+```
+app.py               entry point
+gigconnect/          application package
+  auth.py people.py projects.py messages.py main.py    routes
+  models.py security.py helpers.py seed.py
+  templates/  static/
+tests/
+database/GCdata.sql  MySQL schema
+```
+
+## Before going live
+
+- Run it behind a production WSGI server and HTTPS, not `python app.py`.
+- No mail server is configured: password reset links are written to the server log.
+- Rate limits are kept in memory, so they apply per process.
+- The landing page loads code and assets from third parties: three.js and Lenis from
+  unpkg, the Draco decoder from gstatic, fonts from Google, and the three planet
+  files from a `getlayers.ai` storage bucket. Confirm you may use those planet files,
+  and consider hosting copies yourself.
+
+## License
+
+MIT

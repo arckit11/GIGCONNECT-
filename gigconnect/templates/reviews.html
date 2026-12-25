@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, stars %}
+{% block title %}Client feedback{% endblock %}
+{% block content %}
+<div class="wrap page">
+  <header class="page-head"><h1>Client feedback</h1><p class="muted">Reviews from clients after completed projects.</p></header>
+  {% if total %}
+  <section class="card summary">
+    <div><p class="huge">{{ average }}</p>{{ stars(average) }}<p class="muted">{{ total }} review{{ "" if total == 1 else "s" }}</p></div>
+    <div class="grow">{% for n in range(5, 0, -1) %}<div class="bar-row"><span>{{ n }} ★</span><progress max="{{ total }}" value="{{ by_stars.get(n, 0) }}"></progress><span class="muted">{{ by_stars.get(n, 0) }}</span></div>{% endfor %}</div>
+  </section>
+  <div class="grid three">
+    {% for review in reviews %}
+    <figure class="card quote" data-reveal>
+      {{ stars(review.rating) }}
+      <blockquote>{{ review.comment }}</blockquote>
+      <figcaption>{{ avatar(review.reviewer, "sm") }}<span><strong>{{ review.reviewer.name }}</strong><span class="muted">about <a href="{{ url_for('people.profile', username=review.freelancer.username) }}">{{ review.freelancer.name }}</a></span></span></figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><h3>No reviews yet</h3><p class="muted">Reviews appear once clients complete a project.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

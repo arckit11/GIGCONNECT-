@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, avatar, stars, rating_line, status_badge, category_icon %}
+{% block title %}{{ project.title }}{% endblock %}
+{% block content %}
+<div class="wrap page layout">
+  <div>
+    <section class="card">
+      <p class="row"><span class="badge">{{ category_icon(project.category.category_name) }} {{ project.category.category_name }}</span> {{ status_badge(project.status) }}</p>
+      <h1>{{ project.title }}</h1>
+      <p class="muted">Posted by {{ project.client.name }} · {{ project.created_at|timeago }}</p>
+      <p class="prewrap">{{ project.description }}</p>
+    </section>
+
+    {% if owner %}
+    <section class="card">
+      <h2>Proposals <span class="count">{{ project.proposals|rejectattr("status", "equalto", "withdrawn")|list|length }}</span></h2>
+      {% for p in project.proposals if p.status != "withdrawn" %}
+        <article class="list-item">
+          <div class="card-head">
+            {{ avatar(p.freelancer) }}
+            <div class="grow"><h3><a href="{{ url_for('people.profile', username=p.freelancer.username) }}">{{ p.freelancer.name }}</a></h3><p>{{ rating_line(p.freelancer) }}</p></div>
+            <div class="right"><strong>{{ p.bid|money }}</strong><br><span class="badge status-{{ p.status }}">{{ p.status|capitalize }}</span></div>
+          </div>
+          <p class="prewrap">{{ p.cover_letter }}</p>
+          <div class="actions">
+            <a class="btn btn-outline sm" href="{{ url_for('messages.thread', username=p.freelancer.username) }}">Message</a>
+            {% if project.status == "open" and p.status == "pending" %}
+              <form method="post" action="{{ url_for('projects.accept', proposal_id=p.id) }}" data-confirm="Hire {{ p.freelancer.name }} for {{ p.bid|money }}? Other pending proposals will be declined.">{{ csrf() }}<button class="btn btn-primary sm">Accept</button></form>
+              <form method="post" action="{{ url_for('projects.decline', proposal_id=p.id) }}" data-confirm="Decline this proposal?">{{ csrf() }}<button class="btn btn-outline sm">Decline</button></form>
+            {% endif %}
+          </div>
+        </article>
+      {% else %}<p class="muted">No proposals yet. <a href="{{ url_for('people.directory', category=project.category_id) }}">Invite a freelancer</a> by sending them a message.</p>{% endfor %}
+    </section>
+    {% endif %}
+
+    {% if mine %}
+    <section class="card">
+      <h2>Your proposal</h2>
+      <p><span class="badge status-{{ mine.status }}">{{ mine.status|capitalize }}</span> <strong>{{ mine.bid|money }}</strong></p>
+      <p class="prewrap">{{ mine.cover_letter }}</p>
+      <div class="actions">
+        <a class="btn btn-outline sm" href="{{ url_for('messages.thread', username=project.client.username) }}">Message client</a>
+        {% if mine.status == "pending" %}<form method="post" action="{{ url_for('projects.withdraw', proposal_id=mine.id) }}" data-confirm="Withdraw your proposal?">{{ csrf() }}<button class="btn btn-outline sm">Withdraw</button></form>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if project.status == "open" and current_user and current_user.is_freelancer and (not mine or mine.status == "withdrawn") %}
+    <form method="post" action="{{ url_for('projects.propose', project_id=project.id) }}" class="card stack">
+      {{ csrf() }}
+      <h2>Send a proposal</h2>
+      <label>Your bid (USD)<input type="number" name="bid" min="10" max="10000000" value="{{ project.budget }}" required></label>
+      <label>Cover letter<textarea name="cover_letter" rows="6" minlength="30" maxlength="3000" required placeholder="Why you're a good fit and how you'd approach it."></textarea></label>
+      <button class="btn btn-primary">Send proposal</button>
+    </form>
+    {% endif %}
+
+    {% if project.review %}
+    <section class="card"><h2>Review</h2>{{ stars(project.review.rating) }}<p>{{ project.review.comment }}</p></section>
+    {% elif owner and project.status == "completed" and project.freelancer %}
+    <form method="post" action="{{ url_for('projects.review', project_id=project.id) }}" class="card stack">
+      {{ csrf() }}
+      <h2>Review {{ project.freelancer.name }}</h2>
+      <fieldset class="star-input"><legend class="sr-only">Rating</legend>
+        {% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" required><label for="star{{ n }}" title="{{ n }} stars"><span aria-hidden="true">★</span><span class="sr-only">{{ n }} stars</span></label>{% endfor %}
+      </fieldset>
+      <label>Comment<textarea name="comment" rows="4" minlength="10" maxlength="1000" required></textarea></label>
+      <button class="btn btn-primary">Publish review</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <aside class="card side">
+    <p class="big">{{ project.budget|money }}</p>
+    <p class="muted">Budget</p>
+    {% if project.freelancer and (owner or mine) %}<p>Hired: <a href="{{ url_for('people.profile', username=project.freelancer.username) }}">{{ project.freelancer.name }}</a></p>{% endif %}
+    {% if owner %}
+      {% if project.status == "open" %}<a class="btn btn-outline block" href="{{ url_for('projects.edit', project_id=project.id) }}">Edit project</a>{% endif %}
+      {% if project.status == "in_progress" %}<form method="post" action="{{ url_for('projects.complete', project_id=project.id) }}" data-confirm="Mark this project as completed?">{{ csrf() }}<button class="btn btn-primary block">Mark completed</button></form>{% endif %}
+      {% if project.status in ("open", "in_progress") %}<form method="post" action="{{ url_for('projects.cancel', project_id=project.id) }}" data-confirm="Cancel this project? This can't be undone.">{{ csrf() }}<button class="btn btn-outline block">Cancel project</button></form>{% endif %}
+    {% elif not current_user %}
+      <a class="btn btn-primary block" href="{{ url_for('auth.login', next=request.path) }}">Sign in to apply</a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

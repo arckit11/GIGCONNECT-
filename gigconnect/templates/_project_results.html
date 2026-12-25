@@ -1,0 +1,8 @@
+{% from "_macros.html" import project_card, pager %}
+<p class="muted result-count">{{ page.total }} open project{{ "" if page.total == 1 else "s" }}</p>
+{% if page.items %}
+  <div class="grid two">{% for project in page.items %}{{ project_card(project) }}{% endfor %}</div>
+  {{ pager(page) }}
+{% else %}
+  <div class="empty"><h3>Nothing matches yet</h3><p class="muted">Try different filters or check back soon.</p><a class="btn btn-outline" href="{{ url_for('projects.browse') }}">Clear filters</a></div>
+{% endif %}

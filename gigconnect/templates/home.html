@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block body_class %}landing{% endblock %}
+{% block head %}
+  <script type="importmap" nonce="{{ g.csp_nonce }}">
+  { "imports": {
+    "three": "https://unpkg.com/three@0.143.0/build/three.module.js",
+    "three/examples/jsm/": "https://unpkg.com/three@0.143.0/examples/jsm/"
+  }}
+  </script>
+  <script type="module" src="{{ static_url('js/planet.js') }}"></script>
+  <script type="module" src="{{ static_url('js/scroll.js') }}"></script>
+{% endblock %}
+{% block backdrop %}<canvas class="planet-canvas" aria-hidden="true"></canvas>{% endblock %}
+{% block content %}
+<header class="hero">
+  <div class="hero-inner">
+    <h1 class="hero-title" data-reveal style="--rd:60ms">Scale Smarter,<br>Not <em>Harder</em></h1>
+    <p class="hero-sub" data-reveal style="--rd:180ms">Hire skilled freelancers or win your next project — profiles, proposals and messaging, all in one immersive command center.</p>
+    <div class="hero-actions" data-reveal style="--rd:300ms">
+      <a class="btn btn-primary" href="{{ url_for('main.dashboard') if current_user else url_for('auth.register') }}">{{ "Go to Dashboard" if current_user else "Start Free Right Now" }} {{ icon("arrow") }}</a>
+      <a class="btn btn-outline" href="{{ url_for('people.directory') }}">Browse Freelancers</a>
+    </div>
+  </div>
+</header>
+<div class="logos" data-reveal style="--rd:420ms">
+  <p class="logos-label">Find talent across</p>
+  <div class="logos-row">
+    {% for category in categories %}<a class="logo" href="{{ url_for('people.directory', category=category.id) }}">{{ category.category_name }}</a>{% endfor %}
+  </div>
+</div>
+
+<section class="section features" id="features">
+  <div class="section-head">
+    <span class="eyebrow" data-reveal>Everything in orbit</span>
+    <h2 data-reveal style="--rd:80ms">One platform to run your entire freelance workflow</h2>
+    <p data-reveal style="--rd:160ms">Stop stitching tools together. GigConnect brings profiles, projects, proposals and messages into a single place.</p>
+  </div>
+  <div class="feature-grid">
+    {% for glyph, title, text, href in [
+        ("workflow", "Clear project flow", "Post a project, compare proposals, hire, complete and review — every step in one place.", url_for('projects.new')),
+        ("analytics", "Live dashboards", "See your open work, pending proposals and hires as soon as you sign in.", url_for('main.dashboard')),
+        ("leads", "Freelancer directory", "Search by skill, category, rate and availability, then save the people you like.", url_for('people.directory')),
+        ("bolt", "Direct messaging", "Talk to clients and freelancers without leaving the platform.", url_for('messages.inbox')),
+        ("shield", "Reviews you can trust", "Only a client who completed a project with a freelancer can review them.", url_for('main.reviews')),
+        ("globe", "Work from anywhere", "Remote or local, list your location and find projects that fit your categories.", url_for('projects.browse'))] %}
+    <article class="card feature" data-reveal style="--rd:{{ loop.index0 * 90 }}ms">
+      <span class="card-icon">{{ icon(glyph) }}</span>
+      <h3><a class="stretched" href="{{ href }}">{{ title }}</a></h3>
+      <p>{{ text }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section showcase" id="solutions">
+  <div class="showcase-grid">
+    <div class="showcase-copy">
+      <span class="eyebrow" data-reveal>Built for momentum</span>
+      <h2 data-reveal style="--rd:90ms">Connect freelancers and clients</h2>
+      <p data-reveal style="--rd:180ms">Join the platform to reach potential clients and boost your visibility, or post a brief and let the right people come to you.</p>
+      <a class="btn btn-primary" data-reveal style="--rd:270ms" href="{{ url_for('projects.browse') }}">Explore open projects {{ icon("arrow") }}</a>
+    </div>
+    <div class="dashboard" data-reveal style="--rd:160ms">
+      <div class="dash-top"><strong>Marketplace · Today</strong><span class="dash-live"><i></i>Live</span></div>
+      <div class="dash-bars" role="img" aria-label="Activity by category: {% for bar in bars %}{{ bar.name }} {{ bar.count }}{{ ', ' if not loop.last }}{% endfor %}">
+        {% for bar in bars %}<span class="dash-bar" title="{{ bar.name }}: {{ bar.count }}" style="--h:{{ bar.height }}%;--d:{{ loop.index0 * 90 }}ms"></span>{% endfor %}
+      </div>
+      <p class="dash-caption">Freelancers and open projects by category</p>
+      <div class="dash-rows">
+        {% for label, share in pipeline %}
+        <div class="dash-row"><span>{{ label }} {{ share }}%</span><span class="dash-track"><span class="dash-fill" style="--w:{{ share }}%"></span></span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <dl class="stats">
+    {% for value, label in [
+        (stats.freelancers, "Freelancers listed"), (stats.open, "Open projects"),
+        (stats.completed, "Projects completed"), (stats.rating or "—", "Average client rating")] %}
+    <div class="stat" data-reveal style="--rd:{{ loop.index0 * 80 }}ms"><dd class="stat-value">{{ value }}</dd><dt class="stat-label">{{ label }}</dt></div>
+    {% endfor %}
+  </dl>
+</section>
+
+<section class="section cta" id="cta">
+  <div class="cta-card" data-reveal>
+    <span class="eyebrow" data-reveal style="--rd:60ms">Ready when you are</span>
+    <h2 data-reveal style="--rd:140ms">Put your growth on a new trajectory</h2>
+    <p data-reveal style="--rd:220ms">Create your profile in minutes, as a freelancer looking for work or a client looking for help.</p>
+    <div class="hero-actions" data-reveal style="--rd:300ms">
+      <a class="btn btn-primary" href="{{ url_for('main.dashboard') if current_user else url_for('auth.register') }}">{{ "Go to Dashboard" if current_user else "Start Free Right Now" }} {{ icon("arrow") }}</a>
+      <a class="btn btn-outline" href="{{ url_for('projects.browse') }}">Find Projects</a>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="footer-brand">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">▲</span>GigConnect</span>
+      <p>The directory that connects freelancers with clients.</p>
+    </div>
+    <div class="footer-cols">
+      {% for heading, links in [
+          ("Product", [("Freelancers", url_for('people.directory')), ("Projects", url_for('projects.browse')), ("Feedback", url_for('main.reviews'))]),
+          ("Clients", [("Post a project", url_for('projects.new')), ("Hire talent", url_for('auth.register', role='client'))]),
+          ("Freelancers", [("Find work", url_for('projects.browse')), ("Create profile", url_for('auth.register', role='freelancer'))])] %}
+      <div><h3>{{ heading }}</h3>{% for label, href in links %}<a href="{{ href }}">{{ label }}</a>{% endfor %}</div>
+      {% endfor %}
+    </div>
+  </footer>
+  <p class="copyright">© <span data-year>{{ now_year }}</span> GigConnect — Built among the stars.</p>
+</section>
+{% endblock %}
+{% block footer %}{% endblock %}

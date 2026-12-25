@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, error %}
+{% block title %}{{ "Edit project" if project else "Post a project" }}{% endblock %}
+{% block content %}
+{% set v = request.form if request.method == "POST" else {} %}
+<div class="wrap page narrow">
+  <header class="page-head"><h1>{{ "Edit project" if project else "Post your project" }}</h1><p class="muted">Clear briefs get better proposals.</p></header>
+  <form method="post" class="card stack" data-dirty-check>
+    {{ csrf() }}
+    <label>Title<input name="title" value="{{ v.get('title', project.title if project else '') }}" maxlength="120" minlength="8" required></label>{{ error(errors, "title") }}
+    <label>Category<select name="category_id" required><option value="">Choose…</option>
+      {% set chosen = v.get('category_id', project.category_id if project else '')|string %}
+      {% for c in categories %}<option value="{{ c.id }}" {{ "selected" if chosen == c.id|string }}>{{ c.category_name }}</option>{% endfor %}</select></label>{{ error(errors, "category_id") }}
+    <label>Budget (USD)<input type="number" name="budget" min="10" max="10000000" value="{{ v.get('budget', project.budget if project else '') }}" required></label>{{ error(errors, "budget") }}
+    <label>Description<textarea name="description" rows="8" minlength="30" maxlength="5000" required placeholder="Goals, deliverables, timeline, anything a freelancer should know.">{{ v.get('description', project.description if project else '') }}</textarea></label>{{ error(errors, "description") }}
+    <div class="actions"><button class="btn btn-primary">{{ "Save changes" if project else "Publish project" }}</button>
+      <a class="btn btn-outline" href="{{ url_for('projects.detail', project_id=project.id) if project else url_for('main.dashboard') }}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}
