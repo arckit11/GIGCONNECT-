@@ -3,6 +3,11 @@
 A web application that connects freelancers with clients, built with Flask,
 SQLAlchemy and plain HTML, CSS and JavaScript (no build step).
 
+**Live site:** <https://gigconnect-7y6k.onrender.com>
+
+It runs on Render's free plan, so the first visit after a quiet spell can take about a
+minute to load.
+
 ## Features
 
 - **Accounts:** client or freelancer sign-up, sign-in, password change and reset.
