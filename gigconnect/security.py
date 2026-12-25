@@ -6,7 +6,7 @@ from collections import defaultdict, deque
 from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import abort, flash, g, redirect, request, session, url_for
+from flask import abort, current_app, flash, g, redirect, request, session, url_for
 
 from .models import User, db
 
@@ -102,10 +102,18 @@ class RateLimiter:
         return True
 
 
-def rate_limit(app, name, limit, window):
-    """True if this client may perform `name` again."""
+def client_ip():
+    """The visitor's address. Behind Render's proxy, remote_addr is the proxy's."""
+    if current_app.config["BEHIND_PROXY"]:
+        forwarded = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        return request.headers.get("CF-Connecting-IP") or forwarded or request.remote_addr
+    return request.remote_addr
+
+
+def rate_limit(app, name, limit, window, key=None):
+    """True if this client (or `key`, when given) may perform `name` again."""
     limiter = app.extensions["rate_limiter"]
-    return limiter.allow((name, request.remote_addr), limit, window)
+    return limiter.allow((name, key or client_ip()), limit, window)
 
 
 def init_security(app):

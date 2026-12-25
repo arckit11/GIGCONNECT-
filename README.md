@@ -34,7 +34,7 @@ After seeding, sign in as `nova` (client) or `asha` (freelancer) with the passwo
 | Variable        | Default                          | Purpose                                  |
 | --------------- | -------------------------------- | ---------------------------------------- |
 | `SECRET_KEY`    | generated into `instance/`       | Signs sessions and reset links           |
-| `DATABASE_URL`  | SQLite at `instance/gigconnect.db` | For MySQL: `mysql+pymysql://user:pass@host/db` |
+| `DATABASE_URL`  | SQLite at `instance/gigconnect.db` | `postgresql://…` or `mysql+pymysql://…`  |
 | `COOKIE_SECURE` | off                              | Set to `1` when served over HTTPS        |
 | `PORT`          | `5000`                           | Port for `python app.py`                 |
 | `FLASK_DEBUG`   | off                              | Set to `1` for local debugging only      |
@@ -43,6 +43,31 @@ For MySQL, also install the driver: `pip install "PyMySQL[rsa]"`. Tables are cre
 on start-up; [database/GCdata.sql](database/GCdata.sql) holds the same schema.
 Start-up does not alter existing tables, so a database made from an older version
 of that file has to be recreated.
+
+## Deploy to Render
+
+[render.yaml](render.yaml) describes a web service and a PostgreSQL database.
+
+1. Push this repository to GitHub.
+2. In the Render dashboard choose **New → Blueprint** and select the repository.
+3. Review the two resources and apply. Render installs, starts and gives you the URL.
+
+Later pushes to the connected branch redeploy the site.
+
+On Render's free plan:
+
+- The web service sleeps after 15 minutes without traffic, and the next visit takes
+  about a minute.
+- The database **expires 30 days after it is created**. You have 14 more days to
+  upgrade it before Render deletes it and its data.
+- A workspace can have only one free database.
+
+To keep data without upgrading, point `DATABASE_URL` at a PostgreSQL database hosted
+elsewhere and remove the `databases` section from `render.yaml`.
+
+The deployed site starts empty. Do not load the demo data on a public site: its
+passwords are published in this file. See [Render's free-plan
+limits](https://render.com/docs/free).
 
 ## Test
 
@@ -64,6 +89,7 @@ gigconnect/          application package
   templates/  static/
 tests/
 database/GCdata.sql  MySQL schema
+render.yaml          Render deployment
 ```
 
 ## Before going live

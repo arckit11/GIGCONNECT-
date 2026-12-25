@@ -40,7 +40,7 @@ class User(db.Model):
     username = db.Column(db.String(255), nullable=False, unique=True)
     password_hash = db.Column("password", db.String(255), nullable=False)
     home = db.Column(db.String(255))  # personal website
-    user_type = db.Column(db.Enum("client", "freelancer"), nullable=False, default="client")
+    user_type = db.Column(db.Enum("client", "freelancer", name="user_type"), nullable=False, default="client")
     headline = db.Column(db.String(120), nullable=False, default="")
     bio = db.Column(db.Text, nullable=False, default="")
     location = db.Column(db.String(80), nullable=False, default="")
@@ -129,7 +129,7 @@ class Project(db.Model):
     description = db.Column(db.Text, nullable=False)
     budget = db.Column(db.Integer, nullable=False)
     status = db.Column(
-        db.Enum("open", "in_progress", "completed", "cancelled"),
+        db.Enum("open", "in_progress", "completed", "cancelled", name="project_status"),
         nullable=False, default="open", index=True,
     )
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
@@ -153,7 +153,8 @@ class Proposal(db.Model):
     cover_letter = db.Column(db.Text, nullable=False)
     bid = db.Column(db.Integer, nullable=False)
     status = db.Column(
-        db.Enum("pending", "accepted", "declined", "withdrawn"), nullable=False, default="pending"
+        db.Enum("pending", "accepted", "declined", "withdrawn", name="proposal_status"),
+        nullable=False, default="pending"
     )
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 

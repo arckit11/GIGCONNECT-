@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, render_template, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .models import Category, db
 from .security import init_security
@@ -34,22 +35,39 @@ def _secret_key(instance_path):
     return key
 
 
+def _database_url(instance_path):
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        return f"sqlite:///{Path(instance_path) / 'gigconnect.db'}"
+    # Hosts hand out postgres:// or postgresql:// URLs; name the driver we install.
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def create_app(config=None):
     app = Flask(__name__, instance_relative_config=True)
     Path(app.instance_path).mkdir(parents=True, exist_ok=True)
 
     app.config.from_mapping(
-        SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL")
-        or f"sqlite:///{Path(app.instance_path) / 'gigconnect.db'}",
+        SQLALCHEMY_DATABASE_URI=_database_url(app.instance_path),
+        # Hosted databases drop idle connections; check before reusing one.
+        SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
+        # Render sets RENDER=true. It terminates HTTPS in front of the app.
+        BEHIND_PROXY=os.environ.get("RENDER") == "true",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1",
+        SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1" or os.environ.get("RENDER") == "true",
         PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         MAX_CONTENT_LENGTH=256 * 1024,
     )
     app.config.update(config or {})
     if not app.config.get("SECRET_KEY"):
         app.config["SECRET_KEY"] = _secret_key(app.instance_path)
+
+    if app.config["BEHIND_PROXY"]:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1)  # so external links are https
 
     db.init_app(app)
     init_security(app)
@@ -62,6 +80,10 @@ def create_app(config=None):
     from .seed import register_commands
     init_helpers(app)
     register_commands(app)
+
+    @app.get("/healthz")
+    def healthz():
+        return {"ok": True}
 
     for code, title, text in (
         (400, "That didn't go through", "Your session may have expired. Reload the page and try again."),

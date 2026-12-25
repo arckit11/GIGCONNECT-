@@ -86,7 +86,9 @@ def login():
     if request.method == "POST":
         identifier = field("identifier").lower()
         password = request.form.get("password", "")
-        if not rate_limit(current_app, "login", 10, 300):
+        # Per address, and per account so a forged address can't be used to guess forever.
+        if not (rate_limit(current_app, "login", 10, 300)
+                and rate_limit(current_app, "login-account", 20, 300, key=identifier or "-")):
             error = "Too many attempts. Please wait a few minutes and try again."
             return render_template("login.html", error=error, identifier=identifier, next=target), 429
         user = db.session.scalar(

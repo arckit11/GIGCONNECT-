@@ -1,5 +1,6 @@
 import pytest
 
+from gigconnect import _database_url, create_app
 from gigconnect.models import Project, Proposal, Review, User, db
 
 
@@ -206,3 +207,18 @@ def test_seed_runs_once(app, browser):
     assert runner.invoke(args=["seed"]).exit_code != 0
     for path in ("/", "/freelancers", "/projects", "/reviews", "/freelancers/asha"):
         assert browser().get(path).status_code == 200
+
+
+@pytest.mark.parametrize("url", ["postgres://u:p@host/db", "postgresql://u:p@host/db"])
+def test_hosted_postgres_urls_use_the_installed_driver(monkeypatch, url):
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert _database_url("unused") == "postgresql+psycopg://u:p@host/db"
+
+
+def test_behind_the_render_proxy(monkeypatch, tmp_path):
+    monkeypatch.setenv("RENDER", "true")
+    app = create_app({"SECRET_KEY": "test", "SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'p.db'}"})
+    client = app.test_client()
+    assert client.get("/healthz").status_code == 200
+    cookie = client.get("/login").headers["Set-Cookie"]
+    assert "Secure" in cookie and "HttpOnly" in cookie
